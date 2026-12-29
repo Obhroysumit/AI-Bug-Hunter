@@ -21,9 +21,16 @@ app = FastAPI(title="AI Bug Hunter API")
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
+# --------------------------------
+# CORS CONFIGURATION
+# --------------------------------
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://ai-bug-hunter-frontend.onrender.com"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -40,6 +47,10 @@ def get_db():
     finally:
         db.close()
 
+
+# --------------------------------
+# HOME & HEALTH
+# --------------------------------
 
 @app.get("/")
 def home():

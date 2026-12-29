@@ -58,7 +58,7 @@ function App() {
 
       if (!response.ok) throw new Error('Unable to fetch bugs')
 
-      const data = await response.json()
+      const data = await response.json().catch(() => ({}))
 
       if (!Array.isArray(data)) {
         throw new Error('Invalid backend response')
