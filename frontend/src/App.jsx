@@ -458,7 +458,7 @@ function App() {
           </span>
 
           <h1>
-            Find Bugs. <span>Fix Bugs.</span> Instantly.
+            Find Bugs. <span>Fix Bugs.</span> Automatically.
           </h1>
 
           <p className="subtitle">
