@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import './App.css'
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = 'https://ai-bug-hunter-api.onrender.com'
 
 function parseAnalysis(value) {
   if (!value) return null
