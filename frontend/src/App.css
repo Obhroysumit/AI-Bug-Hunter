@@ -1134,3 +1134,50 @@ pre code {
     font-size: 11px;
   }
 }
+
+
+/* ===== Clean light theme ===== */
+:root { --bg:#f6f7f9; --surface:#fff; --border:#e3e6ec; --text:#1b2130; --muted:#5f6b80; --blue:#2f5bea; color:#1b2130; }
+body { background:var(--bg); }
+.navbar, .footer { background:#fff; border-color:var(--border); }
+.brand h2 { background:none; color:var(--text); }
+.navbar-status { color:#0f7a55; }
+
+.container { display:flex; flex-direction:column; max-width:960px; }
+.toolbar, .bug-form, .bug-list { order:1; }
+.scanner-section { order:2; }
+.history-toggle-section { order:3; }
+.scan-history-section { order:4; }
+
+.hero { padding:36px 12px 28px; }
+.hero h1 { font-size:clamp(26px,4vw,38px); letter-spacing:-1px; margin:14px 0 10px; }
+.hero h1 span { background:none; color:var(--blue); }
+.hero-tag { color:var(--blue); background:#eaf0ff; border-color:#d3defc; }
+
+.card, .bug-item, .bug-form, .scanner-section, .scan-history-section,
+.history-item, .history-details, .scanner-results, .ai-result, .scanner-issue, .empty-state {
+  background:#fff; border-color:var(--border); box-shadow:0 1px 3px rgba(20,30,60,.06);
+}
+.card::after { display:none; }
+.card:hover, .bug-item:hover { transform:none; border-color:#b9c4dc; }
+.card-icon { display:none; }
+.dashboard { gap:12px; margin-bottom:8px; }
+.card { padding:18px; }
+.card h2 { font-size:28px; margin:4px 0; }
+.card p, .analysis-section p, .bug-description, .steps-list,
+.history-details > p, .history-meta, .history-count,
+.scanner-form label, .bug-form label { color:#3d475c; }
+
+.scanner-toolbar select, .bug-form input, .bug-form textarea {
+  background:#fff; border-color:#cfd5e0; color:var(--text);
+}
+.report-btn { background:var(--blue); box-shadow:none; }
+.refresh-btn, .refresh-btn:hover { background:#fff; border-color:#cfd5e0; color:var(--text); }
+.analyze-btn { background:#e6f6ef; color:#0f7a55; }
+.copy-btn { background:#eaf0ff; color:#2447b8; }
+.history-delete-btn { color:#b4232f; }
+.status-badge, .status-badge.waiting, .severity-badge.medium { color:#8a5300; }
+.status-badge.analyzed, .severity-badge.low { color:#0f7a55; }
+.severity-badge.high, .severity-badge.critical, .error-message, .scanner-issue h4 { color:#b4232f; }
+.error-message button { color:#b4232f; }
+.analysis-section h4, .history-details h4, .code-label, .ai-label, .bug-number { color:#2447b8; }
