@@ -462,7 +462,7 @@ function App() {
           </h1>
 
           <p className="subtitle">
-            Your intelligent AI agent for Instantly bug analysis
+            Your intelligent AI agent for automatic bug analysis
             and code fix suggestions.
           </p>
         </section>
