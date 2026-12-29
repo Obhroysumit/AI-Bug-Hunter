@@ -24,7 +24,11 @@ function App() {
 
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [analyzingId, setAnalyzingId] = useState(null)
+
+  // Individual bug analysis loading
+  const [analyzingIds, setAnalyzingIds] = useState([])
+  const analyzingLockRef = useRef(new Set())
+
   const [copiedId, setCopiedId] = useState(null)
   const [error, setError] = useState('')
 
@@ -56,9 +60,11 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/bugs`)
 
-      if (!response.ok) throw new Error('Unable to fetch bugs')
+      if (!response.ok) {
+        throw new Error('Unable to fetch bugs')
+      }
 
-      const data = await response.json().catch(() => ({}))
+      const data = await response.json()
 
       if (!Array.isArray(data)) {
         throw new Error('Invalid backend response')
@@ -68,9 +74,11 @@ function App() {
         ...bug,
         ai_analysis: parseAnalysis(bug.ai_analysis)
       })))
+
     } catch (err) {
       console.error(err)
       setError('Backend connection failed. Check Python server.')
+
     } finally {
       setLoading(false)
     }
@@ -83,6 +91,8 @@ function App() {
   // Report new bug
   async function handleSubmit(e) {
     e.preventDefault()
+
+    if (submitting) return
 
     setSubmitting(true)
     setError('')
@@ -115,21 +125,33 @@ function App() {
       setTitle('')
       setDescription('')
       setScreenshot(null)
+
       formRef.current?.reset()
       setShowForm(false)
 
       alert('Bug successfully reported!')
+
     } catch (err) {
       console.error(err)
-      setError(err.message)
+      setError(err.message || 'Failed to report bug')
+
     } finally {
       setSubmitting(false)
     }
   }
 
-  // Analyze bug with Gemini
+  // Analyze individual bug with Gemini AI
   async function handleAnalyze(bugId) {
-    setAnalyzingId(bugId)
+
+    // Prevent duplicate requests for the same bug
+    if (analyzingLockRef.current.has(bugId)) {
+      return
+    }
+
+    // Lock only this bug
+    analyzingLockRef.current.add(bugId)
+
+    setAnalyzingIds(previous => [...previous, bugId])
     setError('')
 
     try {
@@ -156,12 +178,20 @@ function App() {
         )
       )
 
-      alert('Gemini AI analysis completed!')
+      alert(`Bug #${bugId} AI analysis completed!`)
+
     } catch (err) {
       console.error(err)
-      setError(err.message)
+      setError(err.message || 'AI analysis failed')
+
     } finally {
-      setAnalyzingId(null)
+
+      // Unlock only this bug
+      analyzingLockRef.current.delete(bugId)
+
+      setAnalyzingIds(previous =>
+        previous.filter(id => id !== bugId)
+      )
     }
   }
 
@@ -171,8 +201,13 @@ function App() {
 
     try {
       await navigator.clipboard.writeText(codeText)
+
       setCopiedId(bugId)
-      setTimeout(() => setCopiedId(null), 2000)
+
+      setTimeout(() => {
+        setCopiedId(null)
+      }, 2000)
+
     } catch (err) {
       console.error(err)
       setError('Unable to copy code.')
@@ -188,6 +223,8 @@ function App() {
       return
     }
 
+    if (scanning) return
+
     setScanning(true)
     setScannerError('')
     setScanResult(null)
@@ -196,6 +233,7 @@ function App() {
 
     try {
       const formData = new URLSearchParams()
+
       formData.append('code', code)
       formData.append('language', language)
 
@@ -216,11 +254,12 @@ function App() {
       setScanResult(data.result)
       setScanId(data.scan_id)
 
-      // Refresh history after successful scan
       fetchHistory()
+
     } catch (err) {
       console.error(err)
       setScannerError(err.message || 'Unable to scan code.')
+
     } finally {
       setScanning(false)
     }
@@ -231,9 +270,16 @@ function App() {
     if (!scanResult?.corrected_code) return
 
     try {
-      await navigator.clipboard.writeText(scanResult.corrected_code)
+      await navigator.clipboard.writeText(
+        scanResult.corrected_code
+      )
+
       setScannerCopied(true)
-      setTimeout(() => setScannerCopied(false), 2000)
+
+      setTimeout(() => {
+        setScannerCopied(false)
+      }, 2000)
+
     } catch (err) {
       console.error(err)
       setScannerError('Unable to copy corrected code.')
@@ -259,9 +305,11 @@ function App() {
       }
 
       setHistory(data)
+
     } catch (err) {
       console.error(err)
       setHistoryError(err.message || 'Unable to load history.')
+
     } finally {
       setHistoryLoading(false)
     }
@@ -270,6 +318,7 @@ function App() {
   // Open scan history section
   function handleToggleHistory() {
     const nextState = !showHistory
+
     setShowHistory(nextState)
     setSelectedScan(null)
 
@@ -282,6 +331,7 @@ function App() {
   async function handleViewDetails(id) {
     setDetailsLoading(true)
     setHistoryError('')
+    setSelectedScan(null)
 
     try {
       const response = await fetch(
@@ -295,9 +345,11 @@ function App() {
       }
 
       setSelectedScan(data)
+
     } catch (err) {
       console.error(err)
-      setHistoryError(err.message)
+      setHistoryError(err.message || 'Unable to fetch scan details')
+
     } finally {
       setDetailsLoading(false)
     }
@@ -335,17 +387,17 @@ function App() {
       }
 
       alert('Scan history deleted successfully!')
+
     } catch (err) {
       console.error(err)
-      setHistoryError(err.message)
+      setHistoryError(err.message || 'Delete failed')
+
     } finally {
       setDeletingId(null)
     }
   }
 
-  // Delete all is intentionally not included.
-  // Each scan can be deleted individually.
-
+  // Dashboard counts
   const analyzedCount = bugs.filter(
     bug => bug.status === 'Analyzed'
   ).length
@@ -354,6 +406,7 @@ function App() {
     bug => bug.status === 'Waiting'
   ).length
 
+  // Severity class
   const getSeverityClass = severity => {
     const value = (severity || 'Medium').toLowerCase()
 
@@ -364,6 +417,7 @@ function App() {
     return 'medium'
   }
 
+  // Format date
   const formatDate = date => {
     if (!date) return 'Date unavailable'
 
@@ -379,6 +433,8 @@ function App() {
 
   return (
     <div className="app">
+
+      {/* NAVBAR */}
 
       <header className="navbar">
         <div className="brand">
@@ -550,7 +606,9 @@ function App() {
                   <span className="ai-label">
                     GEMINI AI CODE REPORT
                   </span>
+
                   <h3>🔍 Scan Results</h3>
+
                   {scanId && <p>Scan ID: #{scanId}</p>}
                 </div>
 
@@ -591,9 +649,11 @@ function App() {
                     <div className="scanner-issue" key={index}>
                       <h4>{index + 1}. {issue.title}</h4>
                       <p>{issue.description}</p>
+
                       <p>
                         <strong>Code Location:</strong> {issue.line_hint}
                       </p>
+
                       <p>
                         <strong>Suggestion:</strong> {issue.suggestion}
                       </p>
@@ -627,6 +687,7 @@ function App() {
                     ⚠️ AI-generated suggestion. Review and test
                     the code before using it in your project.
                   </p>
+
                 </div>
               )}
 
@@ -767,8 +828,6 @@ function App() {
               </div>
             )}
 
-            {/* SELECTED SCAN DETAILS */}
-
             {detailsLoading && (
               <div className="empty-state">
                 <h3>Loading scan details...</h3>
@@ -818,13 +877,16 @@ function App() {
 
                 <div className="analysis-section">
                   <h4>📊 Scan Status</h4>
+
                   <p>
                     {selectedScan.result?.overall_status || 'Completed'}
                   </p>
+
                   <p>
                     <strong>Severity:</strong>{' '}
                     {selectedScan.result?.severity || 'N/A'}
                   </p>
+
                   <p>
                     <strong>Total Issues:</strong>{' '}
                     {selectedScan.result?.total_issues ??
@@ -840,9 +902,11 @@ function App() {
                       <div className="scanner-issue" key={index}>
                         <h4>{index + 1}. {issue.title}</h4>
                         <p>{issue.description}</p>
+
                         <p>
                           <strong>Location:</strong> {issue.line_hint}
                         </p>
+
                         <p>
                           <strong>Suggestion:</strong> {issue.suggestion}
                         </p>
@@ -889,7 +953,7 @@ function App() {
           </section>
         )}
 
-        {/* EXISTING BUG MANAGEMENT */}
+        {/* BUG MANAGEMENT */}
 
         <div className="toolbar">
 
@@ -917,6 +981,8 @@ function App() {
 
           </div>
         </div>
+
+        {/* REPORT BUG FORM */}
 
         {showForm && (
           <form
@@ -965,6 +1031,8 @@ function App() {
           </form>
         )}
 
+        {/* BUG LIST */}
+
         <section className="bug-list">
 
           {loading && (
@@ -986,6 +1054,7 @@ function App() {
             const analysis = bug.ai_analysis
             const codeFix = analysis?.code_fix
             const severityClass = getSeverityClass(analysis?.severity)
+            const isAnalyzing = analyzingIds.includes(bug.id)
 
             return (
               <article className="bug-item" key={bug.id}>
@@ -1019,9 +1088,9 @@ function App() {
                   <button
                     className="analyze-btn"
                     onClick={() => handleAnalyze(bug.id)}
-                    disabled={analyzingId !== null}
+                    disabled={isAnalyzing}
                   >
-                    {analyzingId === bug.id
+                    {isAnalyzing
                       ? '⏳ AI is analyzing...'
                       : '🤖 Analyze with AI'}
                   </button>
@@ -1057,6 +1126,7 @@ function App() {
                         <div className="code-heading">
                           <div>
                             <h4>💻 AI Generated Code Fix</h4>
+
                             <span className="language-label">
                               {codeFix.language || 'Code'}
                             </span>
@@ -1075,6 +1145,7 @@ function App() {
                         {codeFix.original_code && (
                           <>
                             <p className="code-label">Original Code</p>
+
                             <pre>
                               <code>{codeFix.original_code}</code>
                             </pre>
@@ -1122,6 +1193,8 @@ function App() {
         </section>
 
       </main>
+
+      {/* FOOTER */}
 
       <footer className="footer">
         <p>
